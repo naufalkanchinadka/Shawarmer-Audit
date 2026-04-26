@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QMD-5 Essentials Audit | Shawarmer</title>
+<style>
+:root{
+  --red:#C0392B;--red-light:#FDEDEC;--green:#1E8449;--green-light:#EAFAF1;
+  --amber:#D97706;--amber-light:#FEF3C7;--gray:#F4F6F7;--dark:#1A1A2E;
+  --text:#2C3E50;--text-muted:#7F8C8D;--border:#E0E0E0;--white:#FFFFFF;
+  --accent:#8B1A1A;--shadow:0 2px 8px rgba(0,0,0,0.07);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;background:#F0F2F5;color:var(--text);font-size:14px;line-height:1.5;}
+.app-header{background:var(--dark);color:white;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,0.3);}
+.header-inner{max-width:880px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:12px;}
+.logo-circle{width:40px;height:40px;background:var(--red);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:white;flex-shrink:0;}
+.header-title{font-size:16px;font-weight:600;}
+.header-sub{font-size:11px;color:rgba(255,255,255,0.5);margin-top:1px;}
+.header-score{margin-left:auto;text-align:right;}
+.score-label{font-size:10px;color:rgba(255,255,255,0.45);}
+.score-value{font-size:20px;font-weight:700;color:white;}
+.progress-wrap{background:rgba(255,255,255,0.1);height:4px;}
+.progress-bar{height:4px;background:var(--red);width:0%;transition:width 0.4s;}
+.main{max-width:880px;margin:0 auto;padding:18px 14px 60px;}
+.card{background:white;border-radius:12px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow);border:1px solid var(--border);}
+.card-title{font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.card-title::before{content:'';display:block;width:3px;height:13px;background:var(--red);border-radius:2px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.form-group{display:flex;flex-direction:column;gap:3px;}
+.form-group label{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;}
+.form-group input,.form-group select{border:1px solid var(--border);border-radius:7px;padding:8px 10px;font-size:13px;color:var(--text);background:#FAFAFA;outline:none;font-family:inherit;transition:border .2s;}
+.form-group input:focus,.form-group select:focus{border-color:var(--red);background:white;}
+.section-block{background:white;border-radius:12px;margin-bottom:12px;box-shadow:var(--shadow);border:1px solid var(--border);overflow:hidden;}
+.section-header{background:var(--dark);color:white;padding:11px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;}
+.section-header:hover{background:#242444;}
+.section-title{font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;}
+.section-roman{font-size:10px;background:rgba(255,255,255,0.15);padding:2px 6px;border-radius:8px;}
+.section-meta{font-size:11px;color:rgba(255,255,255,0.5);display:flex;align-items:center;gap:8px;}
+.section-score-badge{font-size:11px;font-weight:600;color:rgba(255,255,255,0.8);}
+.chevron{transition:transform .25s;color:rgba(255,255,255,0.5);font-size:12px;}
+.chevron.open{transform:rotate(180deg);}
+.section-content{display:none;}
+.section-content.open{display:block;}
+.sub-header{background:#F7F8FA;border-bottom:1px solid #EBEBEB;border-top:1px solid #EBEBEB;padding:7px 16px;font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.7px;display:flex;justify-content:space-between;align-items:center;}
+.sub-pts{font-size:10px;color:var(--text-muted);font-weight:400;text-transform:none;letter-spacing:0;}
+.audit-row{border-bottom:1px solid #F2F2F2;padding:11px 16px;transition:background .12s;}
+.audit-row:last-child{border-bottom:none;}
+.audit-row:hover{background:#FAFBFC;}
+.row-top{display:flex;align-items:flex-start;gap:8px;}
+.row-num{font-size:10px;font-weight:700;color:var(--text-muted);min-width:20px;padding-top:2px;}
+.row-label{font-size:13px;color:var(--text);flex:1;line-height:1.4;}
+.row-pts{font-size:10px;color:var(--text-muted);white-space:nowrap;padding-top:2px;margin-right:6px;}
+.toggle-group{display:flex;gap:4px;flex-shrink:0;}
+.toggle-btn{border:1.5px solid var(--border);background:white;border-radius:6px;padding:4px 11px;font-size:11px;font-weight:600;cursor:pointer;color:var(--text-muted);transition:all .12s;}
+.toggle-btn.active-yes{background:var(--green-light);border-color:var(--green);color:var(--green);}
+.toggle-btn.active-no{background:var(--red-light);border-color:var(--red);color:var(--red);}
+.toggle-btn.active-na{background:#F3F3F3;border-color:#999;color:#777;}
+.evidence-panel{display:none;margin-top:9px;margin-left:28px;background:#FEF9F9;border:1px solid #F5C6C6;border-radius:7px;padding:10px;}
+.evidence-panel.visible{display:block;}
+.evidence-panel label{font-size:10px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:5px;}
+.evidence-panel textarea{width:100%;border:1px solid #F5C6C6;border-radius:5px;padding:7px;font-size:12px;font-family:inherit;resize:vertical;min-height:44px;background:white;color:var(--text);outline:none;margin-bottom:7px;}
+.evidence-panel textarea:focus{border-color:var(--red);}
+.photo-upload-area{border:1.5px dashed #F5C6C6;border-radius:6px;padding:10px;text-align:center;cursor:pointer;background:white;}
+.photo-upload-area p{font-size:11px;color:var(--text-muted);}
+.photo-upload-area p span{color:var(--red);font-weight:600;}
+.photo-upload-area input[type=file]{display:none;}
+.photo-grid{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
+.photo-thumb-wrap{position:relative;width:58px;height:58px;}
+.photo-thumb-wrap img{width:58px;height:58px;border-radius:5px;object-fit:cover;border:1px solid var(--border);}
+.photo-remove{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;background:var(--red);color:white;border:none;cursor:pointer;font-size:9px;display:flex;align-items:center;justify-content:center;}
+#sigCanvas{border:1.5px solid var(--border);border-radius:7px;background:#FAFAFA;width:100%;height:110px;cursor:crosshair;display:block;touch-action:none;}
+.sig-actions{display:flex;gap:8px;margin-top:6px;align-items:center;}
+.btn-clear{border:1px solid var(--border);background:white;border-radius:5px;padding:5px 12px;font-size:11px;cursor:pointer;color:var(--text-muted);}
+.sig-hint{font-size:10px;color:var(--text-muted);}
+.submit-wrap{background:white;border-radius:12px;padding:18px;box-shadow:var(--shadow);border:1px solid var(--border);}
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+.summary-pill{border-radius:8px;padding:10px 6px;text-align:center;}
+.summary-pill.total{background:var(--gray);}
+.summary-pill.passed{background:var(--green-light);}
+.summary-pill.failed{background:var(--red-light);}
+.summary-pill.skipped{background:#F3F3F3;}
+.summary-pill .num{font-size:22px;font-weight:700;}
+.summary-pill.passed .num{color:var(--green);}
+.summary-pill.failed .num{color:var(--red);}
+.summary-pill.skipped .num{color:#999;}
+.summary-pill .lbl{font-size:10px;color:var(--text-muted);margin-top:2px;}
+.btn-submit{background:var(--red);color:white;border:none;border-radius:8px;padding:13px 0;font-size:14px;font-weight:600;cursor:pointer;width:100%;letter-spacing:.3px;transition:background .2s;}
+.btn-submit:hover{background:#A93226;}
+/* RESULTS */
+#resultsPage{display:none;max-width:880px;margin:0 auto;padding:18px 14px 60px;}
+.results-hero{background:var(--dark);border-radius:16px;padding:28px 24px;text-align:center;margin-bottom:18px;color:white;}
+.results-store{font-size:13px;color:rgba(255,255,255,.5);margin-bottom:4px;}
+.results-score-ring{width:130px;height:130px;margin:16px auto;position:relative;}
+.results-score-ring svg{width:130px;height:130px;}
+.ring-track{fill:none;stroke:rgba(255,255,255,.1);stroke-width:10;}
+.ring-fill{fill:none;stroke-width:10;stroke-linecap:round;transform:rotate(-90deg);transform-origin:65px 65px;transition:stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1);}
+.ring-score{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;}
+.ring-pct{font-size:30px;font-weight:800;color:white;}
+.ring-label{font-size:10px;color:rgba(255,255,255,.5);margin-top:2px;}
+.results-totals{font-size:13px;color:rgba(255,255,255,.7);margin-top:4px;}
+.results-grade{display:inline-block;margin-top:10px;padding:5px 20px;border-radius:20px;font-size:13px;font-weight:700;letter-spacing:.5px;}
+.grade-excellent{background:#1E8449;color:white;}
+.grade-good{background:#D97706;color:white;}
+.grade-poor{background:#C0392B;color:white;}
+.section-scores{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
+.sec-score-card{background:white;border-radius:10px;padding:14px;box-shadow:var(--shadow);border:1px solid var(--border);}
+.sec-score-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.sec-score-name{font-size:12px;font-weight:600;color:var(--dark);}
+.sec-bar-bg{height:6px;background:#F0F0F0;border-radius:3px;overflow:hidden;}
+.sec-bar-fill{height:6px;border-radius:3px;transition:width 1s ease;}
+.flagged-section{background:white;border-radius:12px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow);border:1px solid var(--border);}
+.flagged-title{font-size:13px;font-weight:700;color:var(--dark);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.flag-badge{background:var(--red-light);color:var(--red);font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;}
+.flagged-item{border:1px solid #F5C6C6;border-radius:8px;padding:10px 12px;margin-bottom:7px;background:#FEF9F9;}
+.flagged-item:last-child{margin-bottom:0;}
+.fi-num{font-size:10px;font-weight:700;color:var(--red);}
+.fi-label{font-size:12px;color:var(--text);margin-top:2px;}
+.fi-note{font-size:11px;color:var(--text-muted);margin-top:3px;font-style:italic;}
+.fi-pts{font-size:10px;color:var(--red);font-weight:600;margin-top:2px;}
+.action-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.btn-action{border-radius:9px;padding:14px;font-size:13px;font-weight:600;cursor:pointer;border:none;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s;}
+.btn-action:hover{opacity:.88;}
+.btn-download{background:var(--dark);color:white;}
+.btn-share{background:var(--green);color:white;}
+.btn-new-audit{background:var(--red);color:white;width:100%;padding:15px;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;border:none;transition:background .2s;display:block;text-align:center;}
+.btn-new-audit:hover{background:#A93226;}
+.live-score-bar{font-size:12px;color:var(--text-muted);text-align:center;margin-bottom:10px;padding:8px;background:#F8F9FA;border-radius:6px;}
+.live-score-bar strong{color:var(--dark);}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr;}.summary-grid{grid-template-columns:1fr 1fr;}.section-scores{grid-template-columns:1fr;}.action-buttons{grid-template-columns:1fr;}.toggle-btn{padding:4px 8px;}}
+
+.row-pending{background:#FFF3F3 !important;border-left:4px solid var(--red);}
+.row-pending .row-num{color:var(--red);font-weight:900;}
+</style>
+</head>
+<body>
+<div class="app-header" id="appHeader">
+  <div class="header-inner">
+    <div class="logo-circle">SW</div>
+    <div><div class="header-title">QMD-5 Essentials Audit</div><div class="header-sub">V7 Simplified · Quality Management</div></div>
+    <div class="header-score"><div class="score-label">Completion</div><div class="score-value" id="headerScore">0%</div></div>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+</div>
+
+<div class="main" id="auditPage">
+  <div class="card">
+    <div class="card-title">Audit Details</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Restaurant / Store Name</label><input type="text" id="storeName" placeholder="Enter store name or branch number"/></div>
+      <div class="form-group"><label>Audit Date &amp; Time</label><input type="datetime-local" id="auditDate"/></div>
+      <div class="form-group"><label>Store Manager Name</label><input type="text" id="managerName" placeholder="Full name"/></div>
+      <div class="form-group"><label>Store Type</label><select id="storeType"><option value="corporate">Corporate</option><option value="franchise">Franchise</option></select></div>
+    </div>
+  </div>
+
+  <!-- I · PLACE -->
+  <div class="section-block">
+    <div class="section-header" onclick="toggleSection('place')">
+      <div class="section-title"><span class="section-roman">I</span> Place</div>
+      <div class="section-meta"><span class="section-score-badge" id="place-score">0.00 / 16.64</span><span class="chevron" id="chevron-place">▼</span></div>
+    </div>
+    <div class="section-content" id="section-place">
+      <div class="sub-header">A — Construction <span class="sub-pts">0.52 pts each</span></div>
+      <div class="audit-row" data-q="1" data-pts="0.52" data-section="place" data-label="Construction: Well maintained, no risk of hazards on food (walls, floor, ceiling, drains, doors, windows, ventilation, lighting)"><div class="row-top"><span class="row-num">1</span><span class="row-label">Construction: Well maintained, no risk of hazards on food (walls, floor, ceiling, drains, doors, windows, ventilation, lighting)</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe the issue..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">A — Equipment <span class="sub-pts">0.52 pts each</span></div>
+      <div class="audit-row" data-q="2" data-pts="0.52" data-section="place" data-label="Availability of equipment (as per approved equipment list)"><div class="row-top"><span class="row-num">2</span><span class="row-label">Availability of equipment (as per approved equipment list)</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. Napkin dispenser not available..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="3" data-pts="0.52" data-section="place" data-label="Approved equipment (per company standard)"><div class="row-top"><span class="row-num">3</span><span class="row-label">Approved equipment (per company standard)</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="4" data-pts="0.52" data-section="place" data-label="Well maintained equipment (no unmaintained kitchen tools)"><div class="row-top"><span class="row-num">4</span><span class="row-label">Well maintained equipment (no unmaintained kitchen tools)</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="List unmaintained items..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="5" data-pts="0.52" data-section="place" data-label="Equipment used for the correct purpose (e.g. spatula used to remove sandwich from toaster)"><div class="row-top"><span class="row-num">5</span><span class="row-label">Equipment used for the correct purpose (e.g. spatula used to remove sandwich from toaster)</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe misuse..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">B — Cleaning Tools <span class="sub-pts">0.52 pts each</span></div>
+      <div class="audit-row" data-q="6" data-pts="0.52" data-section="place" data-label="Cleaning tools and chemicals stored properly — away from food, packaging, and food contact materials"><div class="row-top"><span class="row-num">6</span><span class="row-label">Cleaning tools and chemicals stored properly — away from food, packaging, and food contact materials</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. Chemical stored with kitchen tools..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="7" data-pts="0.52" data-section="place" data-label="No soaking of cleaning tools"><div class="row-top"><span class="row-num">7</span><span class="row-label">No soaking of cleaning tools</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="8" data-pts="0.52" data-section="place" data-label="Using disposable napkins (no mops at station)"><div class="row-top"><span class="row-num">8</span><span class="row-label">Using disposable napkins (no mops at station)</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="9" data-pts="0.52" data-section="place" data-label="Approved cleaning tools"><div class="row-top"><span class="row-num">9</span><span class="row-label">Approved cleaning tools</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="10" data-pts="0.52" data-section="place" data-label="Following the color-coded system in cleaning tools"><div class="row-top"><span class="row-num">10</span><span class="row-label">Following the color-coded system in cleaning tools</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="11" data-pts="0.52" data-section="place" data-label="Cleaning tools maintained clean"><div class="row-top"><span class="row-num">11</span><span class="row-label">Cleaning tools maintained clean</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">B — Cleaning Chemicals <span class="sub-pts">0.52 pts each</span></div>
+      <div class="audit-row" data-q="12" data-pts="0.52" data-section="place" data-label="Approved cleaning chemicals only (no unapproved chemicals)"><div class="row-top"><span class="row-num">12</span><span class="row-label">Approved cleaning chemicals only (no unapproved chemicals)</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Name unapproved chemical..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="13" data-pts="0.52" data-section="place" data-label="TDS (Technical Data Sheet) available for each cleaning chemical"><div class="row-top"><span class="row-num">13</span><span class="row-label">TDS (Technical Data Sheet) available for each cleaning chemical</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="14" data-pts="0.52" data-section="place" data-label="Cleaning chemicals used for the correct purpose"><div class="row-top"><span class="row-num">14</span><span class="row-label">Cleaning chemicals used for the correct purpose</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">B — Sections &amp; Equipment Cleanliness <span class="sub-pts">0.52 pts each</span></div>
+      <div class="audit-row" data-q="15" data-pts="0.52" data-section="place" data-label="All sections of the kitchen maintained clean (walls, floors, ceilings)"><div class="row-top"><span class="row-num">15</span><span class="row-label">All sections of the kitchen maintained clean (walls, floors, ceilings)</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Specify unclean areas..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="16" data-pts="0.52" data-section="place" data-label="All kitchen equipment maintained clean"><div class="row-top"><span class="row-num">16</span><span class="row-label">All kitchen equipment maintained clean</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="List unclean equipment..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">B — Legal, Pest Control &amp; Safety <span class="sub-pts">0.52 pts each</span></div>
+      <div class="audit-row" data-q="17" data-pts="0.52" data-section="place" data-label="Store papers: Legal, available and updated"><div class="row-top"><span class="row-num">17</span><span class="row-label">Store papers: Legal, available and updated</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="18" data-pts="0.52" data-section="place" data-label="Pest control supplier approved, last visit recorded, corrective action followed"><div class="row-top"><span class="row-num">18</span><span class="row-label">Pest control supplier approved, last visit recorded, corrective action followed</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="19" data-pts="0.52" data-section="place" data-label="Entrance door kept closed"><div class="row-top"><span class="row-num">19</span><span class="row-label">Entrance door kept closed</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="20" data-pts="0.52" data-section="place" data-label="No signs of pest activity inside the kitchen"><div class="row-top"><span class="row-num">20</span><span class="row-label">No signs of pest activity inside the kitchen</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. German cockroach found..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="21" data-pts="0.52" data-section="place" data-label="Baits (black boxes) available and located on the map"><div class="row-top"><span class="row-num">21</span><span class="row-label">Baits (black boxes) available and located on the map</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="22" data-pts="0.52" data-section="place" data-label="Air curtain is on"><div class="row-top"><span class="row-num">22</span><span class="row-label">Air curtain is on</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="23" data-pts="0.52" data-section="place" data-label="Fly killers: present at entrances, not above food stations, activated"><div class="row-top"><span class="row-num">23</span><span class="row-label">Fly killers: present at entrances, not above food stations, activated</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="24" data-pts="0.52" data-section="place" data-label="Sticky board not filled (replaced frequently)"><div class="row-top"><span class="row-num">24</span><span class="row-label">Sticky board not filled (replaced frequently)</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="25" data-pts="0.52" data-section="place" data-label="Fire extinguisher: available, within shelf life, correctly placed per map"><div class="row-top"><span class="row-num">25</span><span class="row-label">Fire extinguisher: available, within shelf life, correctly placed per map</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">B — Exterior, Lobby &amp; Restroom <span class="sub-pts">0.52 pts each</span></div>
+      <div class="audit-row" data-q="26" data-pts="0.52" data-section="place" data-label="Exterior cleanliness and maintenance (parking, windows, building, logo, drive-thru)"><div class="row-top"><span class="row-num">26</span><span class="row-label">Exterior cleanliness and maintenance (parking, windows, building, logo, drive-thru)</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe repetitive or new issues..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="27" data-pts="0.52" data-section="place" data-label="Lobby clean and well maintained (floors, walls, ceiling, vents, lights, seats, tables, counter)"><div class="row-top"><span class="row-num">27</span><span class="row-label">Lobby clean and well maintained (floors, walls, ceiling, vents, lights, seats, tables, counter)</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe maintenance issues..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="28" data-pts="0.52" data-section="place" data-label="Lobby temperature is appropriate"><div class="row-top"><span class="row-num">28</span><span class="row-label">Lobby temperature is appropriate</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="29" data-pts="0.52" data-section="place" data-label="The smell of the store is pleasant"><div class="row-top"><span class="row-num">29</span><span class="row-label">The smell of the store is pleasant</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="30" data-pts="0.52" data-section="place" data-label="Clean toilets"><div class="row-top"><span class="row-num">30</span><span class="row-label">Clean toilets</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="31" data-pts="0.52" data-section="place" data-label="Well maintained toilets/sinks (faucets, mirrors, walls, vents)"><div class="row-top"><span class="row-num">31</span><span class="row-label">Well maintained toilets/sinks (faucets, mirrors, walls, vents)</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. Water flow not straight, unmaintained faucet..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="32" data-pts="0.52" data-section="place" data-label="No bad smell in toilets"><div class="row-top"><span class="row-num">32</span><span class="row-label">No bad smell in toilets</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="33" data-pts="0.52" data-section="place" data-label="Availability of soap, napkins, foot-operated waste bin in toilet"><div class="row-top"><span class="row-num">33</span><span class="row-label">Availability of soap, napkins, foot-operated waste bin in toilet</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="List missing items..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">C — Open During Working Hours <span class="sub-pts">N/A — informational only</span></div>
+      <div class="audit-row" data-q="34" data-pts="0" data-section="place" data-label="Store open on time and closed on time (10 min before prayer, reopens after prayer)"><div class="row-top"><span class="row-num">34</span><span class="row-label">Store open on time and closed on time (10 min before prayer, reopens after prayer)</span><span class="row-pts">—</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">D — Marketing Material <span class="sub-pts">0.52 pts</span></div>
+      <div class="audit-row" data-q="35" data-pts="0.52" data-section="place" data-label="Marketing assets in good shape (wall/door stickers, posters showing current campaign, digital screens showing current menu)"><div class="row-top"><span class="row-num">35</span><span class="row-label">Marketing assets in good shape (wall/door stickers, posters showing current campaign, digital screens showing current menu)</span><span class="row-pts">0.52</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. Trash sticker not available..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+    </div>
+  </div>
+
+  <!-- II · PEOPLE -->
+  <div class="section-block">
+    <div class="section-header" onclick="toggleSection('people')">
+      <div class="section-title"><span class="section-roman">II</span> People</div>
+      <div class="section-meta"><span class="section-score-badge" id="people-score">0.00 / 21.41</span><span class="chevron" id="chevron-people">▼</span></div>
+    </div>
+    <div class="section-content" id="section-people">
+      <div class="sub-header">A — Personal Hygiene <span class="sub-pts">1.22 pts each</span></div>
+      <div class="audit-row" data-q="36" data-pts="1.22" data-section="people" data-label="Hairnet properly worn (covers ears)"><div class="row-top"><span class="row-num">36</span><span class="row-label">Hairnet properly worn (covers ears)</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="37" data-pts="1.22" data-section="people" data-label="Mask properly worn at stations (cashier/counter exempt unless helping on station)"><div class="row-top"><span class="row-num">37</span><span class="row-label">Mask properly worn at stations</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="38" data-pts="1.22" data-section="people" data-label="Nails cut short and maintained clean"><div class="row-top"><span class="row-num">38</span><span class="row-label">Nails cut short and maintained clean</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="39" data-pts="1.22" data-section="people" data-label="No jewellery worn (plain wedding ring only exception)"><div class="row-top"><span class="row-num">39</span><span class="row-label">No jewellery worn (plain wedding ring only exception)</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="40" data-pts="1.22" data-section="people" data-label="Staff wearing appropriate company uniform (no pockets/buttons, light color, no open shoes, clean)"><div class="row-top"><span class="row-num">40</span><span class="row-label">Staff wearing appropriate company uniform (no pockets/buttons, light color, no open shoes, clean)</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="41" data-pts="1.22" data-section="people" data-label="Staff appearance and hygiene (uniform, name tag, grooming, hairnet, gloves when handling food, no bad smell)"><div class="row-top"><span class="row-num">41</span><span class="row-label">Staff appearance and hygiene (uniform, name tag, grooming, hairnet, gloves when handling food, no bad smell)</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="42" data-pts="0" data-section="people" data-label="Wounds properly covered with colored wound dressing"><div class="row-top"><span class="row-num">42</span><span class="row-label">Wounds properly covered with colored wound dressing</span><span class="row-pts">—</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="43" data-pts="1.22" data-section="people" data-label="No eating or drinking inside the kitchen"><div class="row-top"><span class="row-num">43</span><span class="row-label">No eating or drinking inside the kitchen</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="44" data-pts="1.22" data-section="people" data-label="No touching face/nose; sneezing done correctly (covering with shoulder)"><div class="row-top"><span class="row-num">44</span><span class="row-label">No touching face/nose; sneezing done correctly (covering with shoulder)</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="45" data-pts="1.22" data-section="people" data-label="Lockers available for staff personal belongings (away from food)"><div class="row-top"><span class="row-num">45</span><span class="row-label">Lockers available for staff personal belongings (away from food)</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="46" data-pts="1.22" data-section="people" data-label="First aid kit available and fully stocked (per required list)"><div class="row-top"><span class="row-num">46</span><span class="row-label">First aid kit available and fully stocked (per required list)</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="List missing items..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="47" data-pts="1.22" data-section="people" data-label="Following food safety handwashing method correctly (one by one, using handwash sink)"><div class="row-top"><span class="row-num">47</span><span class="row-label">Following food safety handwashing method correctly (one by one, using handwash sink)</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="48" data-pts="1.22" data-section="people" data-label="Hand washing and sanitizing timer set and followed (every 30 min)"><div class="row-top"><span class="row-num">48</span><span class="row-label">Hand washing and sanitizing timer set and followed (every 30 min)</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="49" data-pts="1.22" data-section="people" data-label="Health cards present and updated for each staff member"><div class="row-top"><span class="row-num">49</span><span class="row-label">Health cards present and updated for each staff member</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">B — Gloves · D — Conduct · E — Process · F — Language</div>
+      <div class="audit-row" data-q="50" data-pts="1.25" data-section="people" data-label="No wrong wearing of gloves"><div class="row-top"><span class="row-num">50</span><span class="row-label">No wrong wearing of gloves</span><span class="row-pts">1.25</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="51" data-pts="1.25" data-section="people" data-label="Staff wearing gloves when handling food"><div class="row-top"><span class="row-num">51</span><span class="row-label">Staff wearing gloves when handling food</span><span class="row-pts">1.25</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="52" data-pts="1.22" data-section="people" data-label="Employees well-behaved and kind with customers"><div class="row-top"><span class="row-num">52</span><span class="row-label">Employees well-behaved and kind with customers</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe incident..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="53" data-pts="0" data-section="people" data-label="Cashier following service standard (greeting, upsell, order repeat, in/out, payment, receipt, SMG)"><div class="row-top"><span class="row-num">53</span><span class="row-label">Cashier following service standard (greeting, upsell, order repeat, in/out, payment, receipt, SMG)</span><span class="row-pts">—</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="54" data-pts="0.61" data-section="people" data-label="Staff following process as job aids in production of each item"><div class="row-top"><span class="row-num">54</span><span class="row-label">Staff following process as job aids in production of each item</span><span class="row-pts">0.61</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="55" data-pts="1.22" data-section="people" data-label="Employee communicates in Arabic and English and understands customer requests"><div class="row-top"><span class="row-num">55</span><span class="row-label">Employee communicates in Arabic and English and understands customer requests</span><span class="row-pts">1.22</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe barrier..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+    </div>
+  </div>
+
+  <!-- III · ORDER -->
+  <div class="section-block">
+    <div class="section-header" onclick="toggleSection('order')">
+      <div class="section-title"><span class="section-roman">III</span> Order Accuracy</div>
+      <div class="section-meta"><span class="section-score-badge" id="order-score">0.00 / 13.68</span><span class="chevron" id="chevron-order">▼</span></div>
+    </div>
+    <div class="section-content" id="section-order">
+      <div class="sub-header">A — Order Accuracy <span class="sub-pts">1.71 pts each</span></div>
+      <div class="audit-row" data-q="56" data-pts="1.71" data-section="order" data-label="Order assembly: condiments added by number and type"><div class="row-top"><span class="row-num">56</span><span class="row-label">Order assembly: condiments added by number and type</span><span class="row-pts">1.71</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="57" data-pts="1.71" data-section="order" data-label="Correct items given to clients"><div class="row-top"><span class="row-num">57</span><span class="row-label">Correct items given to clients</span><span class="row-pts">1.71</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="58" data-pts="1.71" data-section="order" data-label="Tools available for execution of new products"><div class="row-top"><span class="row-num">58</span><span class="row-label">Tools available for execution of new products</span><span class="row-pts">1.71</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="List missing tools..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="59" data-pts="1.71" data-section="order" data-label="New product processes followed as per job aids"><div class="row-top"><span class="row-num">59</span><span class="row-label">New product processes followed as per job aids</span><span class="row-pts">1.71</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Mention obstacles..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="60" data-pts="1.71" data-section="order" data-label="End product presentation and packaging following job aid instructions"><div class="row-top"><span class="row-num">60</span><span class="row-label">End product presentation and packaging following job aid instructions</span><span class="row-pts">1.71</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="61" data-pts="1.71" data-section="order" data-label="All menu items available"><div class="row-top"><span class="row-num">61</span><span class="row-label">All menu items available</span><span class="row-pts">1.71</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="List unavailable items..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="62" data-pts="1.71" data-section="order" data-label="Span machine available"><div class="row-top"><span class="row-num">62</span><span class="row-label">Span machine available</span><span class="row-pts">1.71</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="63" data-pts="1.71" data-section="order" data-label="Order sealed properly"><div class="row-top"><span class="row-num">63</span><span class="row-label">Order sealed properly</span><span class="row-pts">1.71</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+    </div>
+  </div>
+
+  <!-- IV · SPEED -->
+  <div class="section-block">
+    <div class="section-header" onclick="toggleSection('speed')">
+      <div class="section-title"><span class="section-roman">IV</span> Speed of Service</div>
+      <div class="section-meta"><span class="section-score-badge" id="speed-score">0.00 / 12.20</span><span class="chevron" id="chevron-speed">▼</span></div>
+    </div>
+    <div class="section-content" id="section-speed">
+      <div class="sub-header">Slow Service <span class="sub-pts">12.20 pts — standard: within 8 minutes</span></div>
+      <div class="audit-row" data-q="64" data-pts="12.20" data-section="speed" data-label="Time to receive the order is within the 8-minute standard"><div class="row-top"><span class="row-num">64</span><span class="row-label">Time to receive the order is within the 8-minute standard</span><span class="row-pts">12.20</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. Order took 9-15 min..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+    </div>
+  </div>
+
+  <!-- V · FOOD -->
+  <div class="section-block">
+    <div class="section-header" onclick="toggleSection('food')">
+      <div class="section-title"><span class="section-roman">V</span> Food</div>
+      <div class="section-meta"><span class="section-score-badge" id="food-score">0.00 / 41.22</span><span class="chevron" id="chevron-food">▼</span></div>
+    </div>
+    <div class="section-content" id="section-food">
+      <div class="sub-header">A — Food Safety · Product Labeling <span class="sub-pts">0.85 pts each</span></div>
+      <div class="audit-row" data-q="65" data-pts="0.85" data-section="food" data-label="Labels available on all food products"><div class="row-top"><span class="row-num">65</span><span class="row-label">Labels available on all food products</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="66" data-pts="0.85" data-section="food" data-label="No expired products found"><div class="row-top"><span class="row-num">66</span><span class="row-label">No expired products found</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="List expired items with dates..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="67" data-pts="0.85" data-section="food" data-label="Labels correct — no pre-labelling, no double labelling"><div class="row-top"><span class="row-num">67</span><span class="row-label">Labels correct — no pre-labelling, no double labelling</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="68" data-pts="0.85" data-section="food" data-label="Probe thermometer available and calibrated"><div class="row-top"><span class="row-num">68</span><span class="row-label">Probe thermometer available and calibrated</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">A — Receiving <span class="sub-pts">0.85 pts each (scored)</span></div>
+      <div class="audit-row" data-q="69" data-pts="0" data-section="food" data-label="Temperature for chilled and frozen items taken on receiving"><div class="row-top"><span class="row-num">69</span><span class="row-label">Temperature for chilled and frozen items taken on receiving</span><span class="row-pts">—</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="70" data-pts="0.85" data-section="food" data-label="Expiry date checked on receiving"><div class="row-top"><span class="row-num">70</span><span class="row-label">Expiry date checked on receiving</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="71" data-pts="0" data-section="food" data-label="Quality of product checked on receiving"><div class="row-top"><span class="row-num">71</span><span class="row-label">Quality of product checked on receiving</span><span class="row-pts">—</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="72" data-pts="0.85" data-section="food" data-label="Receiving monitoring sheet properly filled (all items including fresh bread recorded)"><div class="row-top"><span class="row-num">72</span><span class="row-label">Receiving monitoring sheet properly filled (all items including fresh bread recorded)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. Recent fresh bread not recorded..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">A — Food Storage <span class="sub-pts">0.85 pts each</span></div>
+      <div class="audit-row" data-q="73" data-pts="0.85" data-section="food" data-label="Chilled, frozen and dry storage respected (above floor 15cm, correct temperatures, away from wall)"><div class="row-top"><span class="row-num">73</span><span class="row-label">Chilled, frozen and dry storage respected (above floor 15cm, correct temps, away from wall)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="74" data-pts="0.85" data-section="food" data-label="Quarantine area available in chiller, freezer and dry storage (clearly highlighted)"><div class="row-top"><span class="row-num">74</span><span class="row-label">Quarantine area available in chiller, freezer and dry storage (clearly highlighted)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. No quarantine box in dry/chiller areas..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="75" data-pts="0.85" data-section="food" data-label="FIFO/FEFO followed in chiller, freezer and dry storage"><div class="row-top"><span class="row-num">75</span><span class="row-label">FIFO/FEFO followed in chiller, freezer and dry storage</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. FEFO not followed for 3 kinds of BIB..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">A — Frozen Storage <span class="sub-pts">0.85 pts each</span></div>
+      <div class="audit-row" data-q="76" data-pts="0.85" data-section="food" data-label="Freezer temperature correct (below -18°C) and recorded"><div class="row-top"><span class="row-num">76</span><span class="row-label">Freezer temperature correct (below -18°C) and recorded</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Record actual temperature..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="77" data-pts="0.85" data-section="food" data-label="Segregation per item type in freezer"><div class="row-top"><span class="row-num">77</span><span class="row-label">Segregation per item type in freezer</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="78" data-pts="0.85" data-section="food" data-label="All items covered in freezer"><div class="row-top"><span class="row-num">78</span><span class="row-label">All items covered in freezer</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">A — Chilled Storage <span class="sub-pts">0.85 pts each</span></div>
+      <div class="audit-row" data-q="79" data-pts="0.85" data-section="food" data-label="Chiller temperature correct (below 5°C) and recorded"><div class="row-top"><span class="row-num">79</span><span class="row-label">Chiller temperature correct (below 5°C) and recorded</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="80" data-pts="0" data-section="food" data-label="Segregation per item type in chiller"><div class="row-top"><span class="row-num">80</span><span class="row-label">Segregation per item type in chiller</span><span class="row-pts">—</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="81" data-pts="0.85" data-section="food" data-label="All items covered in chiller"><div class="row-top"><span class="row-num">81</span><span class="row-label">All items covered in chiller</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">A — Dry Storage · Thawing · Cooking · Frying <span class="sub-pts">0.85 pts each</span></div>
+      <div class="audit-row" data-q="82" data-pts="0.85" data-section="food" data-label="No torn bags/deformed cans; dry area clean, no cardboard, items covered"><div class="row-top"><span class="row-num">82</span><span class="row-label">No torn bags/deformed cans; dry area clean, no cardboard, items covered</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="83" data-pts="0.85" data-section="food" data-label="Thawing inside chiller only (exception: frozen sidqi bread at room temp)"><div class="row-top"><span class="row-num">83</span><span class="row-label">Thawing inside chiller only (exception: frozen sidqi bread at room temp)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="84" data-pts="0" data-section="food" data-label="Sauce preparation as per standard (procedures, quantities, order)"><div class="row-top"><span class="row-num">84</span><span class="row-label">Sauce preparation as per standard (procedures, quantities, order)</span><span class="row-pts">—</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="85" data-pts="0" data-section="food" data-label="Vegetables cutting as per standard"><div class="row-top"><span class="row-num">85</span><span class="row-label">Vegetables cutting as per standard</span><span class="row-pts">—</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="86" data-pts="0" data-section="food" data-label="Cone preparation (unwrapping, handling, before shawarma machine) correct"><div class="row-top"><span class="row-num">86</span><span class="row-label">Cone preparation (unwrapping, handling, before shawarma machine) correct</span><span class="row-pts">—</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="87" data-pts="0.85" data-section="food" data-label="Cooking temperature taken and reaching 75°C"><div class="row-top"><span class="row-num">87</span><span class="row-label">Cooking temperature taken and reaching 75°C</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Record actual temp..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="88" data-pts="0.85" data-section="food" data-label="Oil/TPM reading below 22% (frying temperature 173–178°C)"><div class="row-top"><span class="row-num">88</span><span class="row-label">Oil/TPM reading below 22% (frying temperature 173–178°C)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. TPM reader exceeded 22%..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="89" data-pts="0.85" data-section="food" data-label="Frying time 3 minutes respected"><div class="row-top"><span class="row-num">89</span><span class="row-label">Frying time 3 minutes respected</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="90" data-pts="0.85" data-section="food" data-label="Frying method and portioning correct (portioning cup used for potato cubes)"><div class="row-top"><span class="row-num">90</span><span class="row-label">Frying method and portioning correct (portioning cup used for potato cubes)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="91" data-pts="0.85" data-section="food" data-label="Oil container clean and closed; area maintained clean"><div class="row-top"><span class="row-num">91</span><span class="row-label">Oil container clean and closed; area maintained clean</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="92" data-pts="0.85" data-section="food" data-label="Oil filtration done twice daily per procedure (filter+powder before 7pm rush; filter only at end of shift)"><div class="row-top"><span class="row-num">92</span><span class="row-label">Oil filtration done twice daily per procedure (filter+powder before 7pm; filter only at end of shift)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="93" data-pts="0.85" data-section="food" data-label="End product assembly presentation as per Shawarmer standards (equal cut quality)"><div class="row-top"><span class="row-num">93</span><span class="row-label">End product assembly presentation as per Shawarmer standards (equal cut quality)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. Unequal cut quality..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="94" data-pts="0.85" data-section="food" data-label="Items served directly to customer (no reheating, no returns allowed)"><div class="row-top"><span class="row-num">94</span><span class="row-label">Items served directly to customer (no reheating, no returns allowed)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">B — Product Quality <span class="sub-pts">0.85 pts each</span></div>
+      <div class="audit-row" data-q="95" data-pts="0.85" data-section="food" data-label="All items purchased from approved suppliers"><div class="row-top"><span class="row-num">95</span><span class="row-label">All items purchased from approved suppliers</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="96" data-pts="0.85" data-section="food" data-label="Ice present at Pepsi station"><div class="row-top"><span class="row-num">96</span><span class="row-label">Ice present at Pepsi station</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="97" data-pts="0" data-section="food" data-label="Taste of items at Pepsi station correct (CO2/syrup balance)"><div class="row-top"><span class="row-num">97</span><span class="row-label">Taste of items at Pepsi station correct (CO2/syrup balance)</span><span class="row-pts">—</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="98" data-pts="0.85" data-section="food" data-label="All drinks available at Pepsi station"><div class="row-top"><span class="row-num">98</span><span class="row-label">All drinks available at Pepsi station</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="List missing drinks..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="99" data-pts="0.85" data-section="food" data-label="Shape of cone after cutting (uniform, per company standard)"><div class="row-top"><span class="row-num">99</span><span class="row-label">Shape of cone after cutting (uniform, per company standard)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="100" data-pts="0.85" data-section="food" data-label="No raw cuts (fully cooked)"><div class="row-top"><span class="row-num">100</span><span class="row-label">No raw cuts (fully cooked)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="101" data-pts="0.85" data-section="food" data-label="Cuts quality and thickness (2–3mm, juicy, appetising)"><div class="row-top"><span class="row-num">101</span><span class="row-label">Cuts quality and thickness (2–3mm, juicy, appetising)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="102" data-pts="0.85" data-section="food" data-label="Quality of cookies and basbousa good (no broken cookies; return to warehouse if broken)"><div class="row-top"><span class="row-num">102</span><span class="row-label">Quality of cookies and basbousa good (no broken cookies; return to warehouse if broken)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="103" data-pts="0.85" data-section="food" data-label="Fries color, crispiness, smell and taste acceptable (golden, crisp)"><div class="row-top"><span class="row-num">103</span><span class="row-label">Fries color, crispiness, smell and taste acceptable (golden, crisp)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="104" data-pts="0.85" data-section="food" data-label="Oil skimmed (no remaining particles)"><div class="row-top"><span class="row-num">104</span><span class="row-label">Oil skimmed (no remaining particles)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="105" data-pts="0.85" data-section="food" data-label="Color of oil acceptable (not affecting fries color)"><div class="row-top"><span class="row-num">105</span><span class="row-label">Color of oil acceptable (not affecting fries color)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. Oil color unacceptable at opening..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="106" data-pts="0.85" data-section="food" data-label="Oil not smoking (replace immediately if smoking)"><div class="row-top"><span class="row-num">106</span><span class="row-label">Oil not smoking (replace immediately if smoking)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="107" data-pts="0.85" data-section="food" data-label="Bread quality: color, rollability, size, shape (no burning, good quality)"><div class="row-top"><span class="row-num">107</span><span class="row-label">Bread quality: color, rollability, size, shape (no burning)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="108" data-pts="0.85" data-section="food" data-label="Sauce quality: color, smell, no oil separation; dip cup portioning per standard"><div class="row-top"><span class="row-num">108</span><span class="row-label">Sauce quality: color, smell, no oil separation; dip cup portioning per standard</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. Dip cup portioning exceeds standard..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="109" data-pts="0.85" data-section="food" data-label="Fresh and good quality vegetables"><div class="row-top"><span class="row-num">109</span><span class="row-label">Fresh and good quality vegetables</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="110" data-pts="0.85" data-section="food" data-label="Packaging material available (including auto-cut napkin)"><div class="row-top"><span class="row-num">110</span><span class="row-label">Packaging material available (including auto-cut napkin)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. Auto cut napkin not available..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="111" data-pts="0" data-section="food" data-label="Packaging material is food-grade"><div class="row-top"><span class="row-num">111</span><span class="row-label">Packaging material is food-grade</span><span class="row-pts">—</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="112" data-pts="0.85" data-section="food" data-label="Packaging material used for the correct purpose"><div class="row-top"><span class="row-num">112</span><span class="row-label">Packaging material used for the correct purpose</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">C — Cold Food · D — Dry Food <span class="sub-pts">0.85 pts each</span></div>
+      <div class="audit-row" data-q="113" data-pts="0.85" data-section="food" data-label="No cutting more than required quantities (avoid cold/dry meat in sandwich)"><div class="row-top"><span class="row-num">113</span><span class="row-label">No cutting more than required quantities (avoid cold/dry meat in sandwich)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="114" data-pts="0.85" data-section="food" data-label="Fries hot holding: timer correct (7 min), temperature above 60°C"><div class="row-top"><span class="row-num">114</span><span class="row-label">Fries hot holding: timer correct (7 min), temperature above 60°C</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. Hot holding timer not followed..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="115" data-pts="0.85" data-section="food" data-label="Chicken and beef skewers hot holding correct"><div class="row-top"><span class="row-num">115</span><span class="row-label">Chicken and beef skewers hot holding correct</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="116" data-pts="0.85" data-section="food" data-label="Taste of chicken/beef: good, no excess salt, juicy, good color"><div class="row-top"><span class="row-num">116</span><span class="row-label">Taste of chicken/beef: good, no excess salt, juicy, good color</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="117" data-pts="0.85" data-section="food" data-label="Cone not dry/overcooked; covered during prayer time"><div class="row-top"><span class="row-num">117</span><span class="row-label">Cone not dry/overcooked; covered during prayer time</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="118" data-pts="0.85" data-section="food" data-label="Bread soft, not dry, no cracks"><div class="row-top"><span class="row-num">118</span><span class="row-label">Bread soft, not dry, no cracks</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="sub-header">E — Portioning · F — Damaged Packaging <span class="sub-pts">0.85 pts each</span></div>
+      <div class="audit-row" data-q="119" data-pts="0.85" data-section="food" data-label="End product weight as per standard (not over or under)"><div class="row-top"><span class="row-num">119</span><span class="row-label">End product weight as per standard (not over or under)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. Weight more than standard..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="120" data-pts="0.42" data-section="food" data-label="End product assembly as per requirements (ingredients, method, quality, quantities)"><div class="row-top"><span class="row-num">120</span><span class="row-label">End product assembly as per requirements (ingredients, method, quality, quantities)</span><span class="row-pts">0.42</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. Tahina sauce method incorrect..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="121" data-pts="0.85" data-section="food" data-label="Packaging material well maintained (no damaged packaging)"><div class="row-top"><span class="row-num">121</span><span class="row-label">Packaging material well maintained (no damaged packaging)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="Describe damaged packaging..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+      <div class="audit-row" data-q="122" data-pts="0.85" data-section="food" data-label="Wrapping and packing done properly (marker used to highlight type e.g. rajraj kind)"><div class="row-top"><span class="row-num">122</span><span class="row-label">Wrapping and packing done properly (marker used to highlight type e.g. rajraj kind)</span><span class="row-pts">0.85</span><div class="toggle-group"><button class="toggle-btn" onclick="setAnswer(this,'yes')">Yes</button><button class="toggle-btn" onclick="setAnswer(this,'no')">No</button><button class="toggle-btn" onclick="setAnswer(this,'na')">N/A</button></div></div><div class="evidence-panel"><label>Notes</label><textarea placeholder="e.g. Marker not used to highlight type..."></textarea><div class="photo-upload-area" onclick="triggerUpload(this)"><p>📷 <span>Attach photos</span> (max 4)</p><input type="file" accept="image/*" multiple onchange="handlePhotos(this)"></div><div class="photo-grid"></div></div></div>
+    </div>
+  </div>
+
+  <!-- Auditor & Signature -->
+  <div class="card">
+    <div class="card-title">Auditor Details &amp; Signature</div>
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Auditor Name</label><input type="text" id="auditorName" placeholder="Full name"/></div>
+      <div class="form-group"><label>Auditor Role / Title</label><input type="text" id="auditorRole" placeholder="e.g. QA Manager"/></div>
+    </div>
+    <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Digital Signature — draw below</div>
+    <canvas id="sigCanvas"></canvas>
+    <div class="sig-actions"><button class="btn-clear" id="clearSigBtn">Clear</button><span class="sig-hint">Use mouse or touch to sign</span></div>
+  </div>
+
+  <!-- Submit -->
+  <div class="submit-wrap">
+    <div class="summary-grid">
+      <div class="summary-pill total"><div class="num" id="sumTotal">0</div><div class="lbl">Questions</div></div>
+      <div class="summary-pill passed"><div class="num" id="sumYes">0</div><div class="lbl">Passed</div></div>
+      <div class="summary-pill failed"><div class="num" id="sumNo">0</div><div class="lbl">Flagged</div></div>
+      <div class="summary-pill skipped"><div class="num" id="sumNA">0</div><div class="lbl">N/A</div></div>
+    </div>
+    <div class="live-score-bar">Live Score: <strong id="liveScore">0.00 / 105.15 &nbsp;·&nbsp; 0.00%</strong></div>
+    <button class="btn-submit" id="submitBtn" onclick="submitAudit()">✓ Submit &amp; View Results</button>
+  </div>
+</div>
+
+<!-- ═══════════ RESULTS PAGE ═══════════ -->
+<div id="resultsPage">
+  <div class="results-hero">
+    <div class="results-store" id="res-store">Store · Date</div>
+    <div class="results-score-ring">
+      <svg viewBox="0 0 130 130">
+        <circle class="ring-track" cx="65" cy="65" r="55"/>
+        <circle class="ring-fill" id="ringFill" cx="65" cy="65" r="55" stroke="#4CAF50" stroke-dasharray="345.4" stroke-dashoffset="345.4"/>
+      </svg>
+      <div class="ring-score"><div class="ring-pct" id="res-pct">0%</div><div class="ring-label">Overall Score</div></div>
+    </div>
+    <div class="results-totals" id="res-totals">0.00 / 105.15</div>
+    <div class="results-grade" id="res-grade"></div>
+    <div style="margin-top:12px;font-size:12px;color:rgba(255,255,255,0.5);" id="res-meta"></div>
+  </div>
+
+  <div class="section-scores" id="sectionScores"></div>
+
+  <div class="flagged-section" id="flaggedSection" style="display:none;">
+    <div class="flagged-title">Flagged Items <span class="flag-badge" id="flagCount">0</span></div>
+    <div id="flaggedList"></div>
+  </div>
+
+  <div class="action-buttons">
+    <button class="btn-action btn-download" id="downloadBtn">⬇ Download Report</button>
+    <button class="btn-action btn-share" id="shareBtn">↗ Share Results</button>
+  </div>
+  <button class="btn-new-audit" id="newAuditBtn">＋ Start New Audit</button>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   QMD-5 Audit · Core Logic
+═══════════════════════════════════════════════════════════════ */
+const SECTION_MAX={place:16.64,people:21.41,order:13.68,speed:12.20,food:41.22};
+const SECTION_NAMES={place:'I · Place',people:'II · People',order:'III · Order',speed:'IV · Speed',food:'V · Food'};
+const TOTAL_MAX=105.15;
+const photoStore={};
+
+function r2(n){return Math.round(n*100)/100;}
+function rowKey(row){return 'q'+row.dataset.q;}
+
+/* ── Section toggle ─────────────────────────────────────────── */
+function toggleSection(id){
+  var c=document.getElementById('section-'+id);
+  var ch=document.getElementById('chevron-'+id);
+  if(!c||!ch)return;
+  var isOpen=c.classList.contains('open');
+  c.classList.toggle('open',!isOpen);
+  ch.classList.toggle('open',!isOpen);
+}
+
+/* ── Answer selection ───────────────────────────────────────── */
+function setAnswer(btn,answer){
+  var group=btn.closest('.toggle-group');
+  var row=btn.closest('.audit-row');
+  var panel=row?row.querySelector('.evidence-panel'):null;
+  if(!group||!row)return;
+  group.querySelectorAll('.toggle-btn').forEach(function(b){
+    b.classList.remove('active-yes','active-no','active-na');
+  });
+  btn.classList.add('active-'+answer);
+  if(panel){
+    if(answer==='no'||answer==='na'){
+      panel.classList.add('visible');
+    } else {
+      panel.classList.remove('visible');
+    }
+  }
+  row.classList.remove('row-pending');
+  updateStats();
+}
+
+/* ── Photo upload ───────────────────────────────────────────── */
+function triggerUpload(area){
+  var input=area.querySelector('input[type=file]');
+  if(input)input.click();
+}
+
+function handlePhotos(input){
+  var area=input.closest('.photo-upload-area');
+  var row=input.closest('.audit-row');
+  var grid=area?area.nextElementSibling:null;
+  if(!row||!grid)return;
+  var key=rowKey(row);
+  if(!photoStore[key])photoStore[key]=[];
+  var slots=4-photoStore[key].length;
+  if(slots<=0){input.value='';return;}
+  Array.from(input.files).slice(0,slots).forEach(function(file){
+    var reader=new FileReader();
+    reader.onload=function(e){
+      var b64=e.target.result;
+      photoStore[key].push(b64);
+      var wrap=document.createElement('div');
+      wrap.className='photo-thumb-wrap';
+      var img=document.createElement('img');
+      img.src=b64;
+      img.loading='lazy';
+      var removeBtn=document.createElement('button');
+      removeBtn.className='photo-remove';
+      removeBtn.textContent='×';
+      removeBtn.onclick=function(){
+        photoStore[key]=photoStore[key].filter(function(x){return x!==b64;});
+        wrap.remove();
+      };
+      wrap.appendChild(img);
+      wrap.appendChild(removeBtn);
+      grid.appendChild(wrap);
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value='';
+}
+
+/* ── Stats update ───────────────────────────────────────────── */
+function updateStats(){
+  var rows=document.querySelectorAll('.audit-row[data-pts]');
+  var answered=0,yes=0,no=0,na=0,earned=0,unanswered=0;
+  rows.forEach(function(r){
+    var a=r.querySelector('.toggle-btn.active-yes,.toggle-btn.active-no,.toggle-btn.active-na');
+    if(!a){unanswered++;return;}
+    answered++;
+    var pts=parseFloat(r.dataset.pts)||0;
+    if(a.classList.contains('active-yes')){yes++;earned+=pts;}
+    else if(a.classList.contains('active-no'))no++;
+    else na++;
+  });
+  var pct=rows.length>0?Math.round(answered/rows.length*100):0;
+  var headerScore=document.getElementById('headerScore');
+  var progressBar=document.getElementById('progressBar');
+  if(headerScore)headerScore.textContent=pct+'%';
+  if(progressBar)progressBar.style.width=pct+'%';
+  var sumT=document.getElementById('sumTotal'),sumY=document.getElementById('sumYes');
+  var sumN=document.getElementById('sumNo'),sumNA=document.getElementById('sumNA');
+  if(sumT)sumT.textContent=rows.length;
+  if(sumY)sumY.textContent=yes;
+  if(sumN)sumN.textContent=no;
+  if(sumNA)sumNA.textContent=na;
+  var scorePct=((earned/TOTAL_MAX)*100).toFixed(2);
+  var liveScore=document.getElementById('liveScore');
+  if(liveScore)liveScore.textContent=r2(earned).toFixed(2)+' / '+TOTAL_MAX+' · '+scorePct+'%';
+  var btn=document.getElementById('submitBtn');
+  if(btn){
+    if(unanswered>0){
+      btn.textContent='⚠ '+unanswered+' Question'+(unanswered>1?'s':'')+' Pending';
+      btn.style.background='#95a5a6';
+    } else {
+      btn.textContent='✓ Submit & View Results';
+      btn.style.background='#C0392B';
+    }
+  }
+  ['place','people','order','speed','food'].forEach(function(sec){
+    var se=0;
+    document.querySelectorAll('.audit-row[data-section="'+sec+'"]').forEach(function(r){
+      var a=r.querySelector('.toggle-btn.active-yes');
+      if(a)se+=parseFloat(r.dataset.pts)||0;
+    });
+    var el=document.getElementById(sec+'-score');
+    if(el)el.textContent=r2(se).toFixed(2)+' / '+SECTION_MAX[sec].toFixed(2);
+  });
+}
+
+/* ── Scoring ────────────────────────────────────────────────── */
+function calcScores(){
+  var rows=document.querySelectorAll('.audit-row[data-pts]');
+  var earned=0,yes=0,no=0,na=0;
+  var se={place:0,people:0,order:0,speed:0,food:0};
+  var flagged=[];
+  rows.forEach(function(row){
+    var pts=parseFloat(row.dataset.pts)||0;
+    var sec=row.dataset.section;
+    var a=row.querySelector('.toggle-btn.active-yes,.toggle-btn.active-no,.toggle-btn.active-na');
+    if(!a)return;
+    var ans=a.classList.contains('active-yes')?'yes':a.classList.contains('active-no')?'no':'na';
+    if(ans==='na'){na++;return;}
+    if(ans==='yes'){yes++;earned+=pts;se[sec]+=pts;}
+    else{
+      no++;
+      var note=row.querySelector('textarea')?row.querySelector('textarea').value:'';
+      var photos=photoStore[rowKey(row)]||[];
+      flagged.push({q:row.dataset.q,label:row.dataset.label||row.querySelector('.row-label').textContent.trim(),note:note,pts:pts,sec:sec,photos:photos});
+    }
+  });
+  return{earned:r2(earned),yes:yes,no:no,na:na,se:se,flagged:flagged,total:rows.length};
+}
+
+/* ── Toast notification ─────────────────────────────────────── */
+function showToast(msg){
+  var t=document.getElementById('auditToast');
+  if(!t){
+    t=document.createElement('div');
+    t.id='auditToast';
+    t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#C0392B;color:white;padding:14px 22px;border-radius:10px;font-size:13px;font-weight:600;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,0.3);max-width:88vw;text-align:center;transition:opacity .3s;';
+    document.body.appendChild(t);
+  }
+  t.textContent=msg;
+  t.style.opacity='1';
+  t.style.display='block';
+  clearTimeout(t._tmr);
+  t._tmr=setTimeout(function(){t.style.opacity='0';setTimeout(function(){t.style.display='none';},300);},4500);
+}
+
+/* ── Submit with full validation ────────────────────────────── */
+function submitAudit(){
+  var store=document.getElementById('storeName').value.trim();
+  var auditor=document.getElementById('auditorName').value.trim();
+  if(!store){
+    showToast('⚠ Please enter the store name.');
+    document.getElementById('storeName').focus();
+    return;
+  }
+  if(!auditor){
+    showToast('⚠ Please enter the auditor name.');
+    document.getElementById('auditorName').focus();
+    return;
+  }
+  var rows=document.querySelectorAll('.audit-row[data-pts]');
+  var pending=[];
+  rows.forEach(function(r){
+    var a=r.querySelector('.toggle-btn.active-yes,.toggle-btn.active-no,.toggle-btn.active-na');
+    if(!a)pending.push(r);
+  });
+  if(pending.length>0){
+    rows.forEach(function(r){r.classList.remove('row-pending');});
+    pending.forEach(function(r){r.classList.add('row-pending');});
+    var firstSec=pending[0].dataset.section;
+    var secContent=document.getElementById('section-'+firstSec);
+    var chevron=document.getElementById('chevron-'+firstSec);
+    if(secContent&&!secContent.classList.contains('open')){
+      secContent.classList.add('open');
+      if(chevron)chevron.classList.add('open');
+    }
+    setTimeout(function(){
+      pending[0].scrollIntoView({behavior:'smooth',block:'center'});
+    },200);
+    showToast('⚠ '+pending.length+' question'+(pending.length>1?'s':'')+' unanswered — highlighted in red');
+    return;
+  }
+  showResults();
+}
+
+/* ── Results page ───────────────────────────────────────────── */
+function showResults(){
+  var s=calcScores();
+  var pct=(s.earned/TOTAL_MAX*100);
+  var store=document.getElementById('storeName').value.trim();
+  var manager=document.getElementById('managerName').value.trim();
+  var auditor=document.getElementById('auditorName').value.trim();
+  var role=document.getElementById('auditorRole').value.trim();
+  var dt=document.getElementById('auditDate').value;
+  var dtStr=dt?new Date(dt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  var sigCanvas=document.getElementById('sigCanvas');
+  var sigData=sigCanvas?sigCanvas.toDataURL('image/png'):'';
+  window._ar={store:store,manager:manager,auditor:auditor,role:role,dtStr:dtStr,s:s,pct:pct,earned:s.earned,sigData:sigData};
+
+  document.getElementById('auditPage').style.display='none';
+  document.getElementById('resultsPage').style.display='block';
+  window.scrollTo(0,0);
+
+  document.getElementById('res-store').textContent=store+(dtStr?' · '+dtStr:'');
+  document.getElementById('res-pct').textContent=pct.toFixed(1)+'%';
+  document.getElementById('res-totals').textContent=s.earned.toFixed(2)+' / '+TOTAL_MAX.toFixed(2)+' pts';
+  document.getElementById('res-meta').textContent='Passed: '+s.yes+' · Flagged: '+s.no+' · N/A: '+s.na+' · Auditor: '+auditor;
+
+  var gradeEl=document.getElementById('res-grade');
+  if(pct>=85){gradeEl.textContent='✓ Excellent';gradeEl.className='results-grade grade-excellent';}
+  else if(pct>=65){gradeEl.textContent='⚠ Needs Improvement';gradeEl.className='results-grade grade-good';}
+  else{gradeEl.textContent='✗ Critical — Immediate Action Required';gradeEl.className='results-grade grade-poor';}
+
+  var ring=document.getElementById('ringFill');
+  if(ring){
+    ring.style.stroke=pct>=85?'#4CAF50':pct>=65?'#F59E0B':'#E53E3E';
+    setTimeout(function(){ring.style.strokeDashoffset=345.4-(pct/100)*345.4;},120);
+  }
+
+  var secDiv=document.getElementById('sectionScores');
+  if(secDiv){
+    secDiv.innerHTML='';
+    ['place','people','order','speed','food'].forEach(function(sec){
+      var e=s.se[sec]||0,m=SECTION_MAX[sec],p=(e/m*100);
+      var col=p>=85?'#4CAF50':p>=65?'#F59E0B':'#E53E3E';
+      var card=document.createElement('div');
+      card.className='sec-score-card';
+      card.innerHTML='<div class="sec-score-header"><span class="sec-score-name">'+SECTION_NAMES[sec]+'</span><span style="font-size:13px;font-weight:700;color:'+col+'">'+e.toFixed(2)+' / '+m.toFixed(2)+'</span></div><div class="sec-bar-bg"><div class="sec-bar-fill" style="width:'+Math.min(p,100).toFixed(1)+'%;background:'+col+'"></div></div><div style="font-size:10px;color:var(--text-muted);margin-top:4px;">'+p.toFixed(1)+'%</div>';
+      secDiv.appendChild(card);
+    });
+  }
+
+  var flagSec=document.getElementById('flaggedSection');
+  var flagList=document.getElementById('flaggedList');
+  var flagCount=document.getElementById('flagCount');
+  if(s.flagged.length>0&&flagSec&&flagList){
+    flagSec.style.display='block';
+    if(flagCount)flagCount.textContent=s.flagged.length+' flagged';
+    flagList.innerHTML='';
+    s.flagged.forEach(function(f){
+      var photosHtml='';
+      if(f.photos&&f.photos.length>0){
+        photosHtml='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">';
+        f.photos.forEach(function(p){
+          photosHtml+='<img src="'+p+'" style="width:72px;height:72px;border-radius:6px;object-fit:cover;border:1px solid #F5C6C6;" loading="lazy"/>';
+        });
+        photosHtml+='</div>';
+      }
+      var item=document.createElement('div');
+      item.className='flagged-item';
+      item.innerHTML='<div class="fi-num">Q'+f.q+' · '+SECTION_NAMES[f.sec]+'</div>'+'<div class="fi-label">'+f.label+'</div>'+(f.note?'<div class="fi-note">"'+f.note+'"</div>':'')+(f.pts>0?'<div class="fi-pts">−'+f.pts.toFixed(2)+' pts</div>':'')+photosHtml;
+      flagList.appendChild(item);
+    });
+  } else if(flagSec){
+    flagSec.style.display='none';
+  }
+}
+
+/* ── Download Report ────────────────────────────────────────── */
+function downloadReport(){
+  var r=window._ar;if(!r)return;
+  var s=r.s;
+  var pct=(r.earned/TOTAL_MAX*100);
+  var rows=document.querySelectorAll('.audit-row[data-pts]');
+  var tableRows='';
+  rows.forEach(function(row){
+    var a=row.querySelector('.toggle-btn.active-yes,.toggle-btn.active-no,.toggle-btn.active-na');
+    if(!a)return;
+    var ans=a.classList.contains('active-yes')?'YES':a.classList.contains('active-no')?'NO':'N/A';
+    var col=ans==='YES'?'#1E8449':ans==='NO'?'#C0392B':'#888';
+    var note=row.querySelector('textarea')?row.querySelector('textarea').value:'';
+    var pts=parseFloat(row.dataset.pts)||0;
+    var photos=photoStore[rowKey(row)]||[];
+    var photoCells='';
+    if(ans==='NO'&&photos.length>0){
+      photos.forEach(function(p){
+        photoCells+='<img src="'+p+'" style="width:64px;height:64px;object-fit:cover;border-radius:4px;margin:2px;border:1px solid #ddd;"/>';
+      });
+    }
+    tableRows+='<tr style="background:'+(ans==='NO'?'#FEF9F9':ans==='N/A'?'#FAFAFA':'white')+'">'
+      +'<td style="padding:5px 8px;border-bottom:1px solid #eee;font-size:11px;color:#666;">Q'+row.dataset.q+'</td>'
+      +'<td style="padding:5px 8px;border-bottom:1px solid #eee;font-size:11px;">'+(row.dataset.label||row.querySelector('.row-label').textContent.trim())+'</td>'
+      +'<td style="padding:5px 8px;border-bottom:1px solid #eee;font-size:12px;font-weight:700;color:'+col+';text-align:center;">'+ans+'</td>'
+      +'<td style="padding:5px 8px;border-bottom:1px solid #eee;font-size:11px;text-align:center;">'+(pts>0?pts.toFixed(2):'-')+'</td>'
+      +'<td style="padding:5px 8px;border-bottom:1px solid #eee;font-size:11px;text-align:center;font-weight:600;color:'+(ans==='YES'?'#1E8449':'#C0392B')+'">'+(ans==='YES'&&pts>0?pts.toFixed(2):ans==='NO'&&pts>0?'0.00':'-')+'</td>'
+      +'<td style="padding:5px 8px;border-bottom:1px solid #eee;font-size:10px;color:#555;">'+note+'</td>'
+      +'<td style="padding:5px 8px;border-bottom:1px solid #eee;">'+photoCells+'</td>'
+      +'</tr>';
+  });
+
+  var secRows='';
+  ['place','people','order','speed','food'].forEach(function(sec){
+    var e=s.se[sec]||0,m=SECTION_MAX[sec],p=(e/m*100);
+    secRows+='<tr><td style="padding:8px;font-size:12px;font-weight:600;">'+SECTION_NAMES[sec]+'</td>'
+      +'<td style="padding:8px;font-size:12px;text-align:center;">'+e.toFixed(2)+'</td>'
+      +'<td style="padding:8px;font-size:12px;text-align:center;">'+m.toFixed(2)+'</td>'
+      +'<td style="padding:8px;font-size:12px;text-align:center;font-weight:700;color:'+(p>=85?'#1E8449':p>=65?'#D97706':'#C0392B')+'">'+p.toFixed(1)+'%</td></tr>';
+  });
+
+  var flaggedHtml='';
+  if(s.flagged.length>0){
+    flaggedHtml='<div style="margin:20px 0;padding:16px;background:#FEF9F9;border:1px solid #F5C6C6;border-radius:8px;">'
+      +'<div style="font-size:14px;font-weight:700;color:#C0392B;margin-bottom:12px;">Flagged Items ('+s.flagged.length+')</div>';
+    s.flagged.forEach(function(f){
+      var ph='';
+      if(f.photos&&f.photos.length>0){
+        ph='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">';
+        f.photos.forEach(function(p){ph+='<img src="'+p+'" style="width:80px;height:80px;object-fit:cover;border-radius:6px;border:1px solid #F5C6C6;"/>';});
+        ph+='</div>';
+      }
+      flaggedHtml+='<div style="border:1px solid #F5C6C6;border-radius:6px;padding:10px;margin-bottom:8px;background:white;">'
+        +'<div style="font-size:10px;font-weight:700;color:#C0392B;">Q'+f.q+' · '+SECTION_NAMES[f.sec]+(f.pts>0?' · −'+f.pts.toFixed(2)+' pts':'')+'</div>'
+        +'<div style="font-size:12px;color:#333;margin-top:3px;">'+f.label+'</div>'
+        +(f.note?'<div style="font-size:11px;color:#666;margin-top:3px;font-style:italic;">"'+f.note+'"</div>':'')
+        +ph+'</div>';
+    });
+    flaggedHtml+='</div>';
+  }
+
+  var sigHtml='';
+  if(r.sigData&&r.sigData.length>100){
+    sigHtml='<div style="margin-top:20px;page-break-inside:avoid;">'
+      +'<div style="font-size:11px;color:#999;margin-bottom:4px;">Auditor Signature</div>'
+      +'<img src="'+r.sigData+'" style="border:1px solid #ddd;border-radius:6px;height:80px;background:#fafafa;"/>'
+      +'</div>';
+  }
+
+  var gradeColor=pct>=85?'#1E8449':pct>=65?'#D97706':'#C0392B';
+  var gradeText=pct>=85?'✓ EXCELLENT':pct>=65?'⚠ NEEDS IMPROVEMENT':'✗ CRITICAL — IMMEDIATE ACTION REQUIRED';
+
+  var html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>QMD-5 Audit · '+r.store+'</title>'
+    +'<style>*{box-sizing:border-box;}body{font-family:Arial,sans-serif;margin:0;padding:20px;color:#222;}'
+    +'.hdr{background:#1A1A2E;color:white;padding:20px 24px;border-radius:8px;margin-bottom:20px;}'
+    +'.score{display:inline-block;padding:10px 24px;border-radius:20px;font-size:22px;font-weight:bold;margin:10px 0;background:'+gradeColor+';color:white;}'
+    +'table{width:100%;border-collapse:collapse;margin-bottom:16px;}th{background:#1A1A2E;color:white;padding:8px;font-size:11px;text-align:left;}'
+    +'@media print{body{padding:0;}.no-print{display:none;}}</style></head><body>'
+    +'<div class="hdr">'
+    +'<div style="font-size:20px;font-weight:bold;">SHAWARMER · QMD-5 Essentials Audit Report</div>'
+    +'<div style="opacity:.6;font-size:12px;margin-top:4px;">V7 Simplified · Quality Management Division</div>'
+    +'<div style="margin-top:14px;font-size:13px;opacity:.85;display:grid;grid-template-columns:1fr 1fr;gap:6px;">'
+    +'<div>🏪 Store: <strong style="color:white">'+r.store+'</strong></div>'
+    +'<div>👤 Manager: <strong style="color:white">'+(r.manager||'—')+'</strong></div>'
+    +'<div>📅 Date: <strong style="color:white">'+(r.dtStr||'—')+'</strong></div>'
+    +'<div>🖊 Auditor: <strong style="color:white">'+r.auditor+(r.role?' ('+r.role+')':'')+'</strong></div>'
+    +'</div></div>'
+    +'<div style="text-align:center;margin-bottom:24px;">'
+    +'<div class="score">'+pct.toFixed(1)+'% &nbsp;·&nbsp; '+r.earned.toFixed(2)+' / '+TOTAL_MAX.toFixed(2)+' pts</div>'
+    +'<div style="margin-top:8px;font-size:13px;font-weight:600;color:'+gradeColor+'">'+gradeText+'</div>'
+    +'<div style="margin-top:6px;font-size:12px;color:#555;">Passed: '+s.yes+' &nbsp;|&nbsp; Flagged: '+s.no+' &nbsp;|&nbsp; N/A: '+s.na+'</div>'
+    +'</div>'
+    +'<table><thead><tr><th>Section</th><th style="text-align:center">Score</th><th style="text-align:center">Max</th><th style="text-align:center">Result</th></tr></thead><tbody>'+secRows+'</tbody></table>'
+    +flaggedHtml
+    +'<div style="margin-top:20px;"><div style="font-size:13px;font-weight:700;color:#1A1A2E;margin-bottom:8px;">Complete Audit Log</div>'
+    +'<table><thead><tr><th>Q#</th><th>Question</th><th style="text-align:center">Answer</th><th style="text-align:center">Max Pts</th><th style="text-align:center">Earned</th><th>Notes</th><th>Photos</th></tr></thead><tbody>'+tableRows+'</tbody></table></div>'
+    +sigHtml
+    +'<div style="margin-top:24px;padding-top:16px;border-top:1px solid #eee;font-size:10px;color:#aaa;text-align:center;">Generated by Shawarmer QMD-5 Audit System · '+new Date().toLocaleString()+'</div>'
+    +'<div class="no-print" style="margin-top:20px;text-align:center;">'
+    +'<button onclick="window.print()" style="background:#1A1A2E;color:white;border:none;padding:12px 28px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">🖨 Print / Save as PDF</button>'
+    +'</div></body></html>';
+
+  var blob=new Blob([html],{type:'text/html'});
+  var url=URL.createObjectURL(blob);
+  var w=window.open(url,'_blank');
+  if(!w){var a=document.createElement('a');a.href=url;a.download='QMD5_'+r.store.replace(/\s+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.html';a.click();}
+}
+
+/* ── Share ──────────────────────────────────────────────────── */
+function shareReport(){
+  var r=window._ar;if(!r)return;
+  var pct=(r.earned/TOTAL_MAX*100);
+  var grade=pct>=85?'✅ Excellent':pct>=65?'⚠️ Needs Improvement':'❌ Critical';
+  var lines=['📋 SHAWARMER · QMD-5 Audit Report','🏪 Store: '+r.store,'📅 Date: '+(r.dtStr||'—'),'👤 Manager: '+(r.manager||'—'),'','📊 Score: '+r.earned.toFixed(2)+' / '+TOTAL_MAX.toFixed(2)+' pts ('+pct.toFixed(1)+'%)',grade,'','❌ Flagged: '+r.s.no+' items','✅ Passed: '+r.s.yes+' items','','Section Breakdown:'];
+  ['place','people','order','speed','food'].forEach(function(sec){
+    lines.push('  '+SECTION_NAMES[sec]+': '+(r.s.se[sec]||0).toFixed(2)+' / '+SECTION_MAX[sec].toFixed(2));
+  });
+  lines.push('','🖊 Auditor: '+r.auditor+(r.role?' ('+r.role+')':''));
+  var text=lines.join('\n');
+  if(navigator.share){navigator.share({title:'QMD-5 Audit · '+r.store,text:text});}
+  else if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){
+      showToast('✓ Report summary copied to clipboard!');
+    });
+  } else {
+    prompt('Copy this report:',text);
+  }
+}
+
+/* ── New Audit ──────────────────────────────────────────────── */
+function newAudit(){
+  if(!confirm('Start a new audit? All current data will be cleared.'))return;
+  Object.keys(photoStore).forEach(function(k){delete photoStore[k];});
+  document.querySelectorAll('.toggle-btn').forEach(function(b){
+    b.classList.remove('active-yes','active-no','active-na');
+  });
+  document.querySelectorAll('.audit-row').forEach(function(r){r.classList.remove('row-pending');});
+  document.querySelectorAll('.evidence-panel').forEach(function(p){p.classList.remove('visible');});
+  document.querySelectorAll('.evidence-panel textarea').forEach(function(t){t.value='';});
+  document.querySelectorAll('.photo-grid').forEach(function(g){g.innerHTML='';});
+  ['storeName','managerName','auditorName','auditorRole'].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.value='';
+  });
+  var now=new Date();
+  var pad=function(n){return String(n).padStart(2,'0');};
+  var dtEl=document.getElementById('auditDate');
+  if(dtEl)dtEl.value=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())+'T'+pad(now.getHours())+':'+pad(now.getMinutes());
+  var sigCanvas=document.getElementById('sigCanvas');
+  if(sigCanvas){var ctx2=sigCanvas.getContext('2d');ctx2.clearRect(0,0,sigCanvas.width,sigCanvas.height);}
+  ['place','people','order','speed','food'].forEach(function(id){
+    var sc=document.getElementById('section-'+id);
+    var ch=document.getElementById('chevron-'+id);
+    if(sc)sc.classList.remove('open');
+    if(ch)ch.classList.remove('open');
+  });
+  var fs=document.getElementById('flaggedSection');if(fs)fs.style.display='none';
+  document.getElementById('resultsPage').style.display='none';
+  document.getElementById('auditPage').style.display='block';
+  window.scrollTo(0,0);
+  updateStats();
+  window._ar=null;
+}
+
+/* ── Signature canvas ───────────────────────────────────────── */
+var sigCanvas=document.getElementById('sigCanvas');
+var sigCtx=sigCanvas?sigCanvas.getContext('2d'):null;
+var drawing=false,lx=0,ly=0;
+
+function initCanvas(){
+  if(!sigCanvas||!sigCtx)return;
+  var ratio=window.devicePixelRatio||1;
+  var rect=sigCanvas.getBoundingClientRect();
+  if(rect.width===0)return;
+  sigCanvas.width=rect.width*ratio;
+  sigCanvas.height=rect.height*ratio;
+  sigCtx.scale(ratio,ratio);
+  sigCtx.strokeStyle='#1A1A2E';
+  sigCtx.lineWidth=2;
+  sigCtx.lineCap='round';
+}
+
+function gp(e){
+  if(!sigCanvas)return[0,0];
+  var rect=sigCanvas.getBoundingClientRect();
+  var t=e.touches?e.touches[0]:e;
+  return[t.clientX-rect.left,t.clientY-rect.top];
+}
+
+function clearSig(){
+  if(sigCanvas&&sigCtx)sigCtx.clearRect(0,0,sigCanvas.width,sigCanvas.height);
+}
+
+if(sigCanvas){
+  sigCanvas.addEventListener('mousedown',function(e){drawing=true;var p=gp(e);lx=p[0];ly=p[1];});
+  sigCanvas.addEventListener('mousemove',function(e){
+    if(!drawing)return;
+    var p=gp(e);
+    sigCtx.beginPath();sigCtx.moveTo(lx,ly);sigCtx.lineTo(p[0],p[1]);sigCtx.stroke();
+    lx=p[0];ly=p[1];
+  });
+  sigCanvas.addEventListener('mouseup',function(){drawing=false;});
+  sigCanvas.addEventListener('mouseleave',function(){drawing=false;});
+  sigCanvas.addEventListener('touchstart',function(e){e.preventDefault();drawing=true;var p=gp(e);lx=p[0];ly=p[1];},{passive:false});
+  sigCanvas.addEventListener('touchmove',function(e){
+    e.preventDefault();if(!drawing)return;
+    var p=gp(e);
+    sigCtx.beginPath();sigCtx.moveTo(lx,ly);sigCtx.lineTo(p[0],p[1]);sigCtx.stroke();
+    lx=p[0];ly=p[1];
+  },{passive:false});
+  sigCanvas.addEventListener('touchend',function(){drawing=false;});
+}
+
+var clearSigBtnEl=document.getElementById('clearSigBtn');
+if(clearSigBtnEl)clearSigBtnEl.addEventListener('click',clearSig);
+
+/* ── Download / Share / New Audit buttons in results ───────── */
+document.addEventListener('click',function(e){
+  if(e.target.id==='downloadBtn')downloadReport();
+  else if(e.target.id==='shareBtn')shareReport();
+  else if(e.target.id==='newAuditBtn')newAudit();
+});
+
+/* ── Init ───────────────────────────────────────────────────── */
+window.addEventListener('resize',initCanvas);
+setTimeout(initCanvas,100);
+
+var now=new Date();
+var pad=function(n){return String(n).padStart(2,'0');};
+var dtEl=document.getElementById('auditDate');
+if(dtEl)dtEl.value=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())+'T'+pad(now.getHours())+':'+pad(now.getMinutes());
+
+updateStats();
+</script>
+</body>
+</html>
